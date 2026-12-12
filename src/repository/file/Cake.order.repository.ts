@@ -1,5 +1,5 @@
-import { CSVCakeMapper } from "../../mappers/Cake.mapper";
-import { CSVOrderMapper } from "../../mappers/Order.mapper";
+import { MapperFactory } from "../../mappers/Mapper.factory";
+import { ItemCategory } from "../../model/iItem";
 import { IOrder } from "../../model/iOrder";
 import { readCSVFile, writeCSVFile } from "../../util/CSV_parser";
 import { DbException } from "../../util/exceptions/repositoryException";
@@ -7,7 +7,7 @@ import { OrderRepository } from "./Order.repository";
 
 
 export class CakeOrderRepository extends OrderRepository {
-    private mapper = new CSVOrderMapper(new CSVCakeMapper());
+    private mapper = MapperFactory.createOrderMapper(ItemCategory.CAKE);
     constructor(private readonly filePath: string) {
         super();
     }
