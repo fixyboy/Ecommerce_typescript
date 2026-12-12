@@ -1,4 +1,4 @@
-import { IItem, ItemCategory } from "./iItem";
+import { IIdentifiableItem, IItem, ItemCategory } from "./iItem";
 
 export class Toy implements IItem {
     private toyType: string;
@@ -52,5 +52,23 @@ export class Toy implements IItem {
 
     getCategory(): ItemCategory {
         return ItemCategory.TOY;
+    }
+}
+// A Toy that has an id, so a repository can store it and find it again.
+export class IdentifiableToy extends Toy implements IIdentifiableItem {
+    constructor(
+        private id: string,
+        toyType: string,
+        ageGroup: string,
+        brand: string,
+        material: string,
+        batteryRequired: string,
+        educational: string,
+    ) {
+        super(toyType, ageGroup, brand, material, batteryRequired, educational);
+    }
+
+    getId(): string {
+        return this.id;
     }
 }
