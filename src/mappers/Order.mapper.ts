@@ -1,6 +1,6 @@
-import { OrderBuilder } from "../builders/order.builder";
-import { IItem } from "../model/iItem";
-import { IOrder } from "../model/iOrder";
+import { IdentifiableOrderItemBuilder, OrderBuilder } from "../builders/order.builder";
+import { IIdentifiableItem, IItem } from "../model/iItem";
+import { IIdentifiableOrderItem, IOrder } from "../model/iOrder";
 import { IMapper } from "./IMapper";
 
 
@@ -80,4 +80,36 @@ export class JSONOrderMapper implements IMapper<Record<string, string>, IOrder> 
         };
     }
 }
+export interface SQLiteOrder {
+    id: string;
+    quantity: number;
+    price: number;
+    item_category: string;
+    item_id: string;
+}
 
+export class SQLiteOrderMapper implements IMapper<{data: SQLiteOrder, item: IIdentifiableItem}, IIdentifiableOrderItem> {
+    map({data, item}: {data: SQLiteOrder, item: IIdentifiableItem}): IIdentifiableOrderItem {
+        const order = OrderBuilder.newBuilder()
+            .setId(data.id)
+            .setPrice(data.price)
+            .setQuantity(data.quantity)
+            .setItem(item)
+            .build();
+
+        return IdentifiableOrderItemBuilder.newBuilder().setOrder(order).setItem(item).build();
+        
+    }
+    reverseMap(data: IIdentifiableOrderItem): {data: SQLiteOrder, item: IIdentifiableItem} {
+        return {
+            data: {
+                id: data.getId(),
+                quantity: data.getQuantity(),
+                price: data.getPrice(),
+                item_category: data.getItem().getCategory(),
+                item_id: data.getItem().getId()
+            },
+            item: data.getItem()
+        };
+    }
+}
