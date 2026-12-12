@@ -4,12 +4,11 @@ import { ID } from "../repository/iRepository";
 export interface IItem {
     getCategory(): ItemCategory;
 }
-export interface IIdentifiableItem extends ID {
-    getItem(): IItem;
+export interface IIdentifiableItem extends IItem, ID {
 }
 
 export enum ItemCategory {
-    CAKE,
-    BOOK,
-    TOY
+    CAKE = "cake",
+    BOOK = "book",
+    TOY = "toy"
 }

@@ -1,4 +1,4 @@
-import { Cake } from "../model/cake.model";
+import { Cake, IIdentifiableCake } from "../model/cake.model";
 import logger from "../util/logger";
 export class CakeBuilder {
     private type!: string;
@@ -132,4 +132,40 @@ export class CakeBuilder {
         );
     }
 
+}
+
+export class IdentifiableCakeBuilder {
+    private id!: string;
+    private cake!: Cake;
+
+    static newBuilder(): IdentifiableCakeBuilder {
+        return new IdentifiableCakeBuilder();
+    }
+    setId(id: string): IdentifiableCakeBuilder {
+        this.id = id;
+        return this;
+    }
+    setCake(cake: Cake): IdentifiableCakeBuilder {
+        this.cake = cake;
+        return this;
+    }
+    build(): IIdentifiableCake {
+        return new IIdentifiableCake(
+            this.id,
+            this.cake.getType(),
+            this.cake.getFlavor(),
+            this.cake.getFilling(),
+            this.cake.getSize(),
+            this.cake.getLayers(),
+            this.cake.getFrostingType(),
+            this.cake.getFrostingFlavor(),
+            this.cake.getDecorationType(),
+            this.cake.getDecorationColor(),
+            this.cake.getCustomMessage(),
+            this.cake.getShape(),
+            this.cake.getAllergies(),
+            this.cake.getSpecialIngredients(),
+            this.cake.getPackagingType()
+        );
+    }
 }

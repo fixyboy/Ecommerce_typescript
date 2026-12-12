@@ -13,6 +13,7 @@ export default {
             book: "./data/book orders.json"
 
         },
-        sqlite : "src/data/orders.db"
+        sqlite : "src/data/orders.db",
+        postgres : process.env.DATABASE_URL
     }
 }

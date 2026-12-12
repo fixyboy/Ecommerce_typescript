@@ -1,4 +1,4 @@
-import { IItem, ItemCategory } from "./iItem";
+import { IIdentifiableItem, IItem, ItemCategory } from "./iItem";
 
 export class Book implements IItem {
 
@@ -67,5 +67,25 @@ export class Book implements IItem {
     
     getCategory(): ItemCategory {
         return ItemCategory.BOOK;
+    }
+}
+// A Book that has an id, so a repository can store it and find it again.
+export class IdentifiableBook extends Book implements IIdentifiableItem {
+    constructor(
+        private id: string,
+        bookTitle: string,
+        author: string,
+        genre: string,
+        format: string,
+        language: string,
+        publisher: string,
+        specialEdition: string,
+        packaging: string,
+    ) {
+        super(bookTitle, author, genre, format, language, publisher, specialEdition, packaging);
+    }
+
+    getId(): string {
+        return this.id;
     }
 }

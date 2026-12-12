@@ -1,17 +1,5 @@
 import { IIdentifiableItem, IItem, ItemCategory } from "./iItem";
 
-export class IIdentifiableCake implements IIdentifiableItem {
-
-    constructor(private cake: IItem, private id: string) {}
-    getItem(): IItem {
-    return this.cake;   
-    }
-    
-    getId(): string {
-        return this.id;
-    }
-}
-
 export class Cake implements IItem {
     
     private type: string;
@@ -79,4 +67,47 @@ export class Cake implements IItem {
     getAllergies(): string { return this.allergies; }
     getSpecialIngredients(): string { return this.specialIngredients; }
     getPackagingType(): string { return this.packagingType; }
+}
+
+export class IIdentifiableCake extends Cake implements IIdentifiableItem {
+
+    constructor(
+        private id: string,
+        type: string,
+        flavor: string,
+        filling: string,
+        size: number,
+        layers: number,
+        frostingType: string,
+        frostingFlavor: string,
+        decorationType: string,
+        decorationColor: string,
+        customMessage: string,
+        shape: string,
+        allergies: string,
+        specialIngredients: string,
+        packagingType: string
+    ) {
+        super(
+            type,
+            flavor,
+            filling,
+            size,
+            layers,
+            frostingType,
+            frostingFlavor,
+            decorationType,
+            decorationColor,
+            customMessage,
+            shape,
+            allergies,
+            specialIngredients,
+            packagingType
+        );
+    }
+
+    
+    getId(): string {
+        return this.id;
+    }
 }
