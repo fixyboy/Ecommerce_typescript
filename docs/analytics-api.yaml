@@ -1,0 +1,302 @@
+openapi: 3.0.3
+
+info:
+  title: Order Analytics API
+  version: 1.0.0
+  description: |
+    Read-only analytics over the orders of the e-commerce backend
+    (cakes, books and toys).
+
+    Conventions:
+    - `price` is the unit price, so the revenue of an order is `price × quantity`.
+    - Every endpoint only reads data: GET, no side effects, safe to retry and to cache.
+    - Errors always have the same shape (`Error` schema), whatever the endpoint.
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development
+
+tags:
+  - name: Analytics
+    description: Aggregated numbers computed from orders
+
+paths:
+  /analytics/summary:
+    get:
+      tags: [Analytics]
+      operationId: getSummary
+      summary: Totals for all orders, or for one category
+      description: |
+        Order count, units sold, revenue and average order value.
+        Without `category`, the numbers cover every category.
+      parameters:
+        - $ref: "#/components/parameters/CategoryQuery"
+      responses:
+        "200":
+          description: The totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Summary"
+              example:
+                category: cake
+                orderCount: 120
+                totalQuantity: 214
+                totalRevenue: 10950
+                averageOrderValue: 91.25
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /analytics/revenue-by-category:
+    get:
+      tags: [Analytics]
+      operationId: getRevenueByCategory
+      summary: Revenue, order count and units sold per category
+      description: One entry per category, sorted by revenue (highest first).
+      responses:
+        "200":
+          description: One entry per category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryRevenue"
+              example:
+                - { category: cake, orderCount: 120, totalQuantity: 214, totalRevenue: 10950 }
+                - { category: toy, orderCount: 95, totalQuantity: 310, totalRevenue: 8420 }
+                - { category: book, orderCount: 140, totalQuantity: 402, totalRevenue: 6230 }
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /analytics/top-orders:
+    get:
+      tags: [Analytics]
+      operationId: getTopOrders
+      summary: The biggest orders
+      description: |
+        The `limit` biggest orders, ranked by revenue or by quantity.
+        Ties keep the lower order id first, so the result is stable.
+      parameters:
+        - $ref: "#/components/parameters/CategoryQuery"
+        - name: sortBy
+          in: query
+          required: false
+          description: What "biggest" means
+          schema:
+            type: string
+            enum: [revenue, quantity]
+            default: revenue
+        - name: limit
+          in: query
+          required: false
+          description: How many orders to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: The top orders, biggest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderSummary"
+              example:
+                - { id: "17", category: cake, price: 75, quantity: 6, revenue: 450 }
+                - { id: "5003", category: toy, price: 247, quantity: 1, revenue: 247 }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /analytics/breakdown/{category}:
+    get:
+      tags: [Analytics]
+      operationId: getBreakdown
+      summary: Sales grouped by one attribute of the item
+      description: |
+        Groups the orders of one category by an attribute of their item,
+        e.g. cakes by `flavor`, books by `genre`, toys by `brand`.
+        Sorted by revenue (highest first).
+
+        Allowed `field` values per category:
+        - cake: type, flavor, filling, shape, size, frostingType, packagingType
+        - book: genre, format, language, publisher, author
+        - toy: toyType, ageGroup, brand, material
+      parameters:
+        - name: category
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ItemCategory"
+        - name: field
+          in: query
+          required: true
+          description: The item attribute to group by (see the list above)
+          schema:
+            type: string
+          example: flavor
+      responses:
+        "200":
+          description: One entry per distinct value of the field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Breakdown"
+              example:
+                category: cake
+                field: flavor
+                groups:
+                  - { value: Chocolate, orderCount: 48, totalQuantity: 90, totalRevenue: 5120 }
+                  - { value: Vanilla, orderCount: 41, totalQuantity: 70, totalRevenue: 3480 }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  parameters:
+    CategoryQuery:
+      name: category
+      in: query
+      required: false
+      description: Only count orders of this category. Leave it out for all categories.
+      schema:
+        $ref: "#/components/schemas/ItemCategory"
+
+  schemas:
+    ItemCategory:
+      type: string
+      enum: [cake, book, toy]
+
+    Summary:
+      type: object
+      required: [orderCount, totalQuantity, totalRevenue, averageOrderValue]
+      properties:
+        category:
+          description: Present only when the request filtered on a category
+          allOf:
+            - $ref: "#/components/schemas/ItemCategory"
+        orderCount:
+          type: integer
+          minimum: 0
+        totalQuantity:
+          type: integer
+          minimum: 0
+          description: Units sold (sum of quantities)
+        totalRevenue:
+          type: number
+          minimum: 0
+          description: Sum of price × quantity
+        averageOrderValue:
+          type: number
+          minimum: 0
+          description: totalRevenue / orderCount, 0 when there are no orders
+
+    CategoryRevenue:
+      type: object
+      required: [category, orderCount, totalQuantity, totalRevenue]
+      properties:
+        category:
+          $ref: "#/components/schemas/ItemCategory"
+        orderCount:
+          type: integer
+          minimum: 0
+        totalQuantity:
+          type: integer
+          minimum: 0
+        totalRevenue:
+          type: number
+          minimum: 0
+
+    OrderSummary:
+      type: object
+      required: [id, category, price, quantity, revenue]
+      properties:
+        id:
+          type: string
+        category:
+          $ref: "#/components/schemas/ItemCategory"
+        price:
+          type: number
+          minimum: 0
+          description: Unit price
+        quantity:
+          type: integer
+          minimum: 1
+        revenue:
+          type: number
+          minimum: 0
+          description: price × quantity
+
+    Breakdown:
+      type: object
+      required: [category, field, groups]
+      properties:
+        category:
+          $ref: "#/components/schemas/ItemCategory"
+        field:
+          type: string
+        groups:
+          type: array
+          items:
+            type: object
+            required: [value, orderCount, totalQuantity, totalRevenue]
+            properties:
+              value:
+                type: string
+                description: One distinct value of the field (numbers are sent as text)
+              orderCount:
+                type: integer
+                minimum: 0
+              totalQuantity:
+                type: integer
+                minimum: 0
+              totalRevenue:
+                type: number
+                minimum: 0
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Stable, machine-readable code
+              example: INVALID_FIELD
+            message:
+              type: string
+              description: Human-readable explanation
+              example: 'Field "color" is not allowed for category "cake"'
+
+  responses:
+    BadRequest:
+      description: A parameter is missing or invalid (unknown category, field or limit)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: INVALID_FIELD
+              message: 'Field "color" is not allowed for category "cake"'
+    InternalError:
+      description: Unexpected server error (e.g. the database is unreachable)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: Something went wrong on our side
